@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Matteportal – Åk 6 | Övningsprov inför Nationella Provet</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font for clean Scandinavian readability -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    /* Custom fraction display for crisp math formatting */
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      font-size: 0.88em;
+      line-height: 1.05;
+      margin: 0 2px;
+      font-weight: 500;
+    }
+    .frac .num {
+      border-bottom: 1.5px solid currentColor;
+      padding: 0 3px;
+    }
+    .frac .den {
+      padding: 0 3px;
+    }
+
+    /* Smooth accordion transition for solutions */
+    .facit-panel {
+      transition: max-height 0.35s ease, opacity 0.3s ease;
+    }
+
+    /* Print styling: hides navigation, filters, and buttons, printing only the open exam */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      #portal-main,
+      #portal-footer,
+      .no-print {
+        display: none !important;
+      }
+      #exam-modal {
+        position: static !important;
+        inset: auto !important;
+        background: transparent !important;
+        padding: 0 !important;
+        display: block !important;
+        overflow: visible !important;
+      }
+      #exam-modal-dialog {
+        max-width: 100% !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0 !important;
+      }
+      .print-break-inside-avoid {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .work-box {
+        border: 1px solid #94a3b8 !important;
+        min-height: 80px !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Main Portal View -->
+  <div id="portal-main" class="flex-1 flex flex-col">
+    <!-- Top Header & Hero -->
+    <header class="bg-white border-b border-slate-200/80">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
+          <div class="max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 border border-teal-200/70 text-teal-800 text-xs font-semibold mb-4">
+              <span class="w-2 h-2 rounded-full bg-teal-500"></span>
+              Anpassad för Lgr22 • Nationella provet
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900">
+              Matteportal – Åk 6
+            </h1>
+            <p class="mt-3 text-base sm:text-lg text-slate-600 leading-relaxed">
+              Övningsprov och uppgifter inför nationella provet i matematik (E-, C- och A-nivå). Öva direkt på skärmen eller skriv ut som PDF med facit.
+            </p>
+          </div>
+          <!-- Progress Summary Card -->
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 min-w-[210px] shrink-0">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase tracking-wide mb-1.5">
+              <span>Framsteg</span>
+              <span id="progress-text" class="text-teal-700 font-bold">0 / 4 klara</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div id="progress-bar" class="h-full bg-teal-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p class="mt-2 text-xs text-slate-500">Sparas automatiskt på denna enhet.</p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 flex-1">
+      <!-- Filter Bar -->
+      <section aria-label="Filtrera övningsprov" class="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-sm mb-8">
+        <div class="flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-6">
+          <!-- Level Filters -->
+          <div class="flex-1">
+            <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Nivå</span>
+            <div id="level-filters" class="flex flex-wrap gap-2">
+              <button data-level="Alla" class="level-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-colors bg-slate-900 text-white">Alla</button>
+              <button data-level="E-nivå" class="level-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-colors bg-slate-100 text-slate-700 hover:bg-slate-200">E-nivå</button>
+              <button data-level="C-nivå" class="level-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-colors bg-slate-100 text-slate-700 hover:bg-slate-200">C-nivå</button>
+              <button data-level="A-nivå" class="level-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-colors bg-slate-100 text-slate-700 hover:bg-slate-200">A-nivå</button>
+            </div>
+          </div>
+
+          <div class="hidden lg:block w-px h-10 bg-slate-200"></div>
+
+          <!-- Topic Filters -->
+          <div class="flex-1 lg:flex-[1.4]">
+            <span class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Område</span>
+            <div id="topic-filters" class="flex flex-wrap gap-2">
+              <button data-topic="Alla områden" class="topic-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-colors bg-teal-600 text-white">Alla områden</button>
+              <button data-topic="Bråk & procent" class="topic-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-colors bg-slate-100 text-slate-700 hover:bg-slate-200">Bråk &amp; procent</button>
+              <button data-topic="Geometri" class="topic-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-colors bg-slate-100 text-slate-700 hover:bg-slate-200">Geometri</button>
+              <button data-topic="Algebra & mönster" class="topic-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-colors bg-slate-100 text-slate-700 hover:bg-slate-200">Algebra &amp; mönster</button>
+              <button data-topic="Problemlösning" class="topic-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-colors bg-slate-100 text-slate-700 hover:bg-slate-200">Problemlösning</button>
+              <button data-topic="Statistik" class="topic-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-colors bg-slate-100 text-slate-700 hover:bg-slate-200">Statistik</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Practice Set Grid -->
+      <section aria-label="Övningsprov">
+        <div id="cards-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Cards injected dynamically by JavaScript -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="hidden text-center py-16 bg-white border border-dashed border-slate-300 rounded-2xl">
+          <p class="text-slate-600 font-medium">Inga övningsprov matchar ditt val av filter.</p>
+          <button id="reset-filters-btn" class="mt-4 px-4 py-2 rounded-xl bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700 transition-colors">
+            Visa alla övningsprov
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Subtle Teacher Footer -->
+    <footer id="portal-footer" class="bg-white border-t border-slate-200 mt-12">
+      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 text-sm text-slate-600">
+        <div>
+          <h3 class="font-semibold text-slate-800">För lärare: Så lägger du till egna PDF-filer</h3>
+          <p class="mt-1 text-xs sm:text-sm text-slate-500 leading-relaxed">
+            Skapa en mapp som heter <code class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-700 font-mono text-xs">/pdfs/</code> i ditt GitHub-repo och lägg in dina PDF-filer där. Lägg sedan till en länk som <code class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-700 font-mono text-xs">&lt;a href="pdfs/prov2.pdf"&gt;</code> i filen <code class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-700 font-mono text-xs">index.html</code>.
+          </p>
+        </div>
+        <div class="text-xs text-slate-400 shrink-0">
+          Matteportal – Åk 6 • GitHub Pages
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Exam Modal / Viewer -->
+  <div id="exam-modal" class="hidden fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm p-3 sm:p-6">
+    <div id="exam-modal-dialog" class="bg-white max-w-4xl mx-auto rounded-2xl shadow-2xl border border-slate-200 overflow-hidden my-4 sm:my-8">
+      <!-- Modal Toolbar (hidden when printing) -->
+      <div class="no-print sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-slate-200 px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button id="close-modal-btn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            Tillbaka
+          </button>
+          <span id="modal-toolbar-title" class="hidden sm:inline text-sm font-semibold text-slate-500 truncate max-w-xs"></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="toggle-facit-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-sm font-semibold transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+            <span>Visa facit &amp; lösningsförslag</span>
+          </button>
+          <button id="print-exam-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+            <span>Skriv ut / Spara som PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Printable Exam Sheet Content -->
+      <div id="modal-exam-content" class="p-6 sm:p-10">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Practice sets modeled on Swedish Nationella Prov åk 6 (Lgr22)
+    const PRACTICE_SETS = [
+      {
+        id: 'prov-1-blandat',
+        title: 'Övningsprov 1: Blandat (C- & A-fokus)',
+        description: 'Ett komplett blandat prov med E-uppvärmning och starkt fokus på C- och A-uppgifter inom bråk, procent, geometri, algebra och statistik.',
+        levels: ['E-nivå', 'C-nivå', 'A-nivå'],
+        topics: ['Bråk & procent', 'Geometri', 'Algebra & mönster', 'Statistik', 'Problemlösning'],
+        time: '45–60 min',
+        taskCount: 8,
+        instructions: 'Visa tydligt hur du räknar och motiverar – redovisningen ger metodpoäng på C- och A-nivå. Glöm inte att ange rätt enhet i svaret.',
+        questions: [
+          {
+            num: 1,
+            title: 'Bråk och decimaltal i storleksordning',
+            level: 'E / C',
+            part: 'Del 1: Utan miniräknare',
+            text: `Ställ talen i storleksordning från <strong>minst till störst</strong>. Visa hur du jämför talen.<br><span class="inline-block mt-2 text-base font-medium text-slate-900">0,65 &nbsp;&nbsp; <span class="frac"><span class="num">2</span><span class="den">3</span></span> &nbsp;&nbsp; 0,605 &nbsp;&nbsp; <span class="frac"><span class="num">5</span><span class="den">8</span></span> &nbsp;&nbsp; <span class="frac"><span class="num">3</span><span class="den">4</span></span></span>`,
+            answer: '0,605 < 5/8 < 0,65 < 2/3 < 3/4',
+            solution: 'Omvandla bråken till decimaltal: 5/8 = 0,625; 2/3 ≈ 0,667; 3/4 = 0,75. Jämför sedan tiondelar, hundradelar och tusendelar: 0,605 < 0,625 < 0,650 < 0,667 < 0,750.'
+          },
+          {
+            num: 2,
+            title: 'Huvudräkning och taluppfattning',
+            level: 'E',
+            part: 'Del 1: Utan miniräknare',
+            text: `Beräkna:<br>a) 4,8 + 3,65 &nbsp;&nbsp;&nbsp; b) 12 − 4,7 &nbsp;&nbsp;&nbsp; c) 0,6 × 40<br>d) Vilket tal ligger exakt mitt emellan <span class="frac"><span class="num">1</span><span class="den">4</span></span> och 0,75?`,
+            answer: 'a) 8,45   b) 7,3   c) 24   d) 0,5 (eller 1/2)',
+            solution: 'a) 4,80 + 3,65 = 8,45. b) 12,0 − 4,7 = 7,3. c) 6 × 4 = 24. d) 1/4 = 0,25. Avståndet mellan 0,25 och 0,75 är 0,5, så mitten ligger på 0,25 + 0,25 = 0,5.'
+          },
+          {
+            num: 3,
+            title: 'Andelar och procent i skolan',
+            level: 'C',
+            part: 'Del 1: Utan miniräknare',
+            text: 'I en skola går det 240 elever. En fjärdedel cyklar till skolan, 40 % tar bussen och resten går. Hur många elever går till skolan?',
+            answer: '84 elever',
+            solution: '1/4 = 25 %. Totalt cyklar eller åker buss: 25 % + 40 % = 65 %. Resten går: 100 % − 65 % = 35 %. 0,35 × 240 = 84 elever (alt. 60 cyklar + 96 buss = 156; 240 − 156 = 84).'
+          },
+          {
+            num: 4,
+            title: 'Enkla ekvationer',
+            level: 'C',
+            part: 'Del 1: Utan miniräknare',
+            text: 'Lös ekvationerna och visa dina steg:<br>a) 3 · <em>x</em> + 5 = 26 &nbsp;&nbsp;&nbsp;&nbsp; b) 40 − 2 · <em>y</em> = 18',
+            answer: 'a) x = 7   b) y = 11',
+            solution: 'a) 3x = 26 − 5 ⇒ 3x = 21 ⇒ x = 7. b) 2y = 40 − 18 ⇒ 2y = 22 ⇒ y = 11.'
+          },
+          {
+            num: 5,
+            title: 'Talmönster och formel',
+            level: 'C / A',
+            part: 'Del 1: Utan miniräknare',
+            text: 'Samira bygger ett mönster av tändstickor. Figur 1 har 4 stickor, Figur 2 har 7 stickor och Figur 3 har 10 stickor.<br>a) Hur många stickor behövs till Figur 4?<br>b) Skriv en regel/formel för figur <em>n</em>.<br>c) Kan Samira bygga en figur av exakt 100 stickor? Motivera.',
+            answer: 'a) 13 stickor   b) 3n + 1   c) Ja, Figur 33',
+            solution: 'Ökningen är 3 stickor per figur. Figur 1 har 3·1 + 1 = 4 stickor, så formeln är 3n + 1. För 100 stickor: 3n + 1 = 100 ⇒ 3n = 99 ⇒ n = 33 (ett heltal, så det går!).'
+          },
+          {
+            num: 6,
+            title: 'Rektangelns area från omkrets',
+            level: 'A',
+            part: 'Del 1: Utan miniräknare',
+            text: 'En rektangel har omkretsen 32 cm. Längden är tre gånger så lång som bredden. Beräkna rektangelns <strong>area</strong>.',
+            answer: '48 cm²',
+            solution: 'Halva omkretsen (längd + bredd) är 16 cm. Med bredden b och längden 3b får vi 4b = 16 ⇒ b = 4 cm och längd = 12 cm. Area = 4 · 12 = 48 cm².'
+          },
+          {
+            num: 7,
+            title: 'Statistik och saknat värde',
+            level: 'C / A',
+            part: 'Del 2: Med miniräknare',
+            text: 'Fem vänner läste 18, 24, 20, 30 och 18 minuter en kväll.<br>a) Beräkna medelvärde och median.<br>b) En sjätte vän ansluter och det nya medelvärdet blir exakt 23 min. Hur många minuter läste den sjätte vännen?',
+            answer: 'a) Medelvärde 22 min, Median 20 min   b) 28 min',
+            solution: 'a) Summa = 110; 110 / 5 = 22 min. Sorterat: 18, 18, 20, 24, 30 ⇒ median 20 min. b) Total summa för 6 vänner = 6 · 23 = 138 min. Den sjätte läste 138 − 110 = 28 min.'
+          },
+          {
+            num: 8,
+            title: 'Flerstegsuppgift: Klassresan',
+            level: 'A',
+            part: 'Del 2: Med miniräknare',
+            text: 'En klass med 25 elever gör en utflykt. Bussen kostar 1 800 kr totalt. Inträdet kostar 45 kr per elev, men skolan ger 20 % rabatt på inträdet. Dessutom köps frukt för 300 kr. Hur mycket ska varje elev betala om alla delar lika?',
+            answer: '120 kr per elev',
+            solution: 'Inträde efter 20 % rabatt: 0,8 · 45 = 36 kr/elev. Totalt inträde: 25 · 36 = 900 kr. Total kostnad: 1 800 + 900 + 300 = 3 000 kr. Per elev: 3 000 / 25 = 120 kr.'
+          }
+        ]
+      },
+      {
+        id: 'prov-2-geometri',
+        title: 'Geometri & Volym (C- & A-nivå)',
+        description: 'Fördjupning i area, omkrets, sammansatta figurer, vinkelsumma och volymberäkningar med fokus på korrekta enheter.',
+        levels: ['C-nivå', 'A-nivå'],
+        topics: ['Geometri', 'Problemlösning'],
+        time: '35–45 min',
+        taskCount: 5,
+        instructions: 'Rita gärna en egen skiss bredvid uträkningen. Var extra noga med enheterna (cm, cm², dm³, liter).',
+        questions: [
+          {
+            num: 1,
+            title: 'Sammansatt figur (L-form)',
+            level: 'C',
+            part: 'Geometri',
+            text: 'En L-formad altan består av två rektanglar. Den totala längden är 8 m och totala bredden är 6 m. I det övre högra hörnet är en rektangel med måtten 3 m × 2 m borttagen. Beräkna altanens area och omkrets.',
+            answer: 'Area: 42 m², Omkrets: 28 m',
+            solution: 'Area: Hela rektangeln är 8 · 6 = 48 m². Dra bort urtaget: 48 − (3 · 2) = 42 m². Omkretsen påverkas inte av ett borttaget hörn: 8 + 6 + 8 + 6 = 28 m.'
+          },
+          {
+            num: 2,
+            title: 'Akvariets vattenvolym',
+            level: 'C / A',
+            part: 'Volym',
+            text: `Ett rätblockformat akvarium är 60 cm långt, 30 cm brett och 40 cm högt. Det fylls med vatten till <span class="frac"><span class="num">3</span><span class="den">4</span></span> av höjden. Hur många <strong>liter</strong> vatten rymmer det då? (1 dm³ = 1 liter)`,
+            answer: '54 liter',
+            solution: 'Vattenhöjd: (3/4) · 40 = 30 cm = 3 dm. Längd = 6 dm, bredd = 3 dm. Volym = 6 · 3 · 3 = 54 dm³ = 54 liter.'
+          },
+          {
+            num: 3,
+            title: 'Vinklar i en likbent triangel',
+            level: 'A',
+            part: 'Vinklar',
+            text: 'I en likbent triangel är en av vinklarna 40°. Vilka kan de andra två vinklarna vara? <strong>Obs!</strong> Det finns två olika lösningar – visa båda.',
+            answer: 'Fall 1: 40° och 100° | Fall 2: 70° och 70°',
+            solution: 'Vinkelsumman i en triangel är alltid 180°. Fall 1 (40° är en av de lika vinklarna): 180° − 40° − 40° = 100°. Fall 2 (40° är toppvinkeln): (180° − 40°) / 2 = 70° vardera.'
+          },
+          {
+            num: 4,
+            title: 'Skala på karta',
+            level: 'C',
+            part: 'Skala & längd',
+            text: 'På en karta i skala 1 : 50 000 är avståndet mellan två sjöar 6,4 cm. Hur långt är det i verkligheten i <strong>kilometer</strong>?',
+            answer: '3,2 km',
+            solution: '6,4 · 50 000 = 320 000 cm. Omvandla till meter: 320 000 / 100 = 3 200 m. Omvandla till kilometer: 3 200 / 1 000 = 3,2 km.'
+          },
+          {
+            num: 5,
+            title: 'Måla en vägg',
+            level: 'A',
+            part: 'Problemlösning',
+            text: 'En vägg är 5 m bred och 2,4 m hög. På väggen finns ett fönster (1,5 m × 1,2 m) som inte ska målas. En burk färg räcker till 6 m² och kostar 249 kr. Hur många burkar måste köpas och vad blir totalkostnaden om väggen ska målas <strong>två</strong> gånger?',
+            answer: '4 burkar, totalt 996 kr',
+            solution: 'Väggarea: 5 · 2,4 = 12 m². Minus fönster (1,5 · 1,2 = 1,8 m²) = 10,2 m². Två strykningar: 2 · 10,2 = 20,4 m². Antal burkar: 20,4 / 6 = 3,4 ⇒ man måste köpa 4 burkar. Kostnad: 4 · 249 = 996 kr.'
+          }
+        ]
+      },
+      {
+        id: 'prov-3-brak-procent',
+        title: 'Bråk, Decimaltal & Procent (E–A)',
+        description: 'Träning på omvandlingar, bråkdelar av antal, rabatter, prishöjningar och kluriga procentresonemang.',
+        levels: ['E-nivå', 'C-nivå', 'A-nivå'],
+        topics: ['Bråk & procent', 'Problemlösning'],
+        time: '30–40 min',
+        taskCount: 5,
+        instructions: 'Visa dina omvandlingar tydligt mellan bråk, decimaltal och procent.',
+        questions: [
+          {
+            num: 1,
+            title: 'Omvandlingstabell',
+            level: 'E',
+            part: 'Grunder',
+            text: `Fyll i motsvarande form för följande tal:<br>a) 0,75 som bråk i enklaste form och procent<br>b) <span class="frac"><span class="num">2</span><span class="den">5</span></span> som decimaltal och procent<br>c) 12,5 % som bråk och decimaltal`,
+            answer: 'a) 3/4 och 75 % | b) 0,4 och 40 % | c) 1/8 och 0,125',
+            solution: '0,75 = 75 % = 3/4. 2/5 = 4/10 = 0,4 = 40 %. 12,5 % = 0,125 = 125/1000 = 1/8.'
+          },
+          {
+            num: 2,
+            title: 'Rea på jacka',
+            level: 'C',
+            part: 'Procent',
+            text: 'En jacka kostar 850 kr. Under en rea sänks priset med 20 %. Hur mycket kostar jackan efter rabatten?',
+            answer: '680 kr',
+            solution: '10 % av 850 kr = 85 kr. 20 % = 170 kr. Nytt pris: 850 − 170 = 680 kr (alt. 0,8 · 850 = 680 kr).'
+          },
+          {
+            num: 3,
+            title: 'Vilket erbjudande är bäst?',
+            level: 'C / A',
+            part: 'Jämförelse',
+            text: 'En tröja kostar 400 kr i två olika butiker.<br>• <strong>Butik A:</strong> 25 % rabatt på priset.<br>• <strong>Butik B:</strong> Först sänks priset med 10 %, och sedan dras ytterligare 15 % av på det nya priset.<br>Vilken butik är billigast och med hur mycket?',
+            answer: 'Butik A är billigast med 6 kr',
+            solution: 'Butik A: 0,75 · 400 = 300 kr. Butik B: Först 0,90 · 400 = 360 kr. Sedan 0,85 · 360 = 306 kr. Skillnad: 306 − 300 = 6 kr.'
+          },
+          {
+            num: 4,
+            title: 'Baklängesbråk',
+            level: 'A',
+            part: 'Bråk',
+            text: `Leo ger bort <span class="frac"><span class="num">1</span><span class="den">3</span></span> av sina samlarkort till sin syster och sedan <span class="frac"><span class="num">1</span><span class="den">4</span></span> av <em>resten</em> till sin kompis. Nu har han 24 kort kvar. Hur många kort hade han från början?`,
+            answer: '48 kort',
+            solution: 'Efter systern har Leo 2/3 kvar. Kompisen får 1/4 av 2/3, alltså har han kvar 3/4 av 2/3 = 6/12 = 1/2 av ursprunget! Eftersom hälften är 24 kort hade han 2 · 24 = 48 kort från början.'
+          },
+          {
+            num: 5,
+            title: 'Saftblandning',
+            level: 'C',
+            part: 'Proportioner',
+            text: `Saft ska blandas i förhållandet 1 del saftkoncentrat till 4 delar vatten. Hur mycket koncentrat behövs för att blanda 2,5 liter färdig saft?`,
+            answer: '0,5 liter (5 dl)',
+            solution: 'Totalt 1 + 4 = 5 lika stora delar. Varje del är 2,5 / 5 = 0,5 liter. Eftersom koncentratet är 1 del behövs 0,5 liter (5 dl).'
+          }
+        ]
+      },
+      {
+        id: 'prov-4-algebra',
+        title: 'Algebra, Mönster & Problemlösning (C–A)',
+        description: 'Fokus på att hitta generella samband, ställa upp egna ekvationer och skriva tydliga matematiska resonemang.',
+        levels: ['C-nivå', 'A-nivå'],
+        topics: ['Algebra & mönster', 'Problemlösning', 'Statistik'],
+        time: '35–45 min',
+        taskCount: 5,
+        instructions: 'För full poäng på A-uppgifter behöver du förklara hur du kom fram till ditt svar med ord, tabell eller ekvation.',
+        questions: [
+          {
+            num: 1,
+            title: 'Talföljd med växande steg',
+            level: 'C / A',
+            part: 'Mönster',
+            text: 'Studera talföljden: <strong>2, 5, 10, 17, 26, …</strong><br>a) Vilka är de två nästa talen?<br>b) Beskriv sambandet mellan talets plats (<em>n</em>) och talets värde.',
+            answer: 'a) 37 och 50   b) n² + 1 (n · n + 1)',
+            solution: 'Stegen mellan talen ökar med udda tal (+3, +5, +7, +9). Nästa steg är +11 (26 + 11 = 37) och +13 (37 + 13 = 50). Plats 1: 1² + 1 = 2; plats 2: 2² + 1 = 5; alltså n² + 1.'
+          },
+          {
+            num: 2,
+            title: 'Ställ upp en ekvation',
+            level: 'C',
+            part: 'Algebra',
+            text: 'Om man multiplicerar ett tal med 4 och sedan subtraherar 7 får man 29. Skriv en ekvation och lös den för att hitta talet.',
+            answer: '4x − 7 = 29  ⇒  x = 9',
+            solution: 'Låt talet vara x. Ekvation: 4x − 7 = 29. Addera 7 på båda sidor: 4x = 36. Dividera med 4: x = 9.'
+          },
+          {
+            num: 3,
+            title: 'Åldersgåta',
+            level: 'A',
+            part: 'Problemlösning',
+            text: 'Maja är 4 år äldre än sin lillebror. Tillsammans är de 28 år. Hur gamla är Maja och hennes lillebror? Visa din uträkning.',
+            answer: 'Lillebror: 12 år, Maja: 16 år',
+            solution: 'Låt lillebrors ålder vara x. Då är Maja x + 4. Tillsammans: x + (x + 4) = 28 ⇒ 2x + 4 = 28 ⇒ 2x = 24 ⇒ x = 12. Maja är 12 + 4 = 16 år.'
+          },
+          {
+            num: 4,
+            title: 'Biobiljetter för klassen',
+            level: 'C / A',
+            part: 'Samband',
+            text: 'På en biograf kostar en barnbiljett 85 kr och en vuxenbiljett 125 kr. En grupp betalade totalt 760 kr och köpte 2 vuxenbiljetter. Hur många barnbiljetter köptes?',
+            answer: '6 barnbiljetter',
+            solution: 'Två vuxenbiljetter: 2 · 125 = 250 kr. Kvar till barnbiljetter: 760 − 250 = 510 kr. Antal barnbiljetter: 510 / 85 = 6 st.'
+          },
+          {
+            num: 5,
+            title: 'Skapa egna tal (Statistik & resonemang)',
+            level: 'A',
+            part: 'Statistik',
+            text: 'Ge ett exempel på <strong>fem olika heltal</strong> som har både <strong>medelvärdet 10</strong> och <strong>medianen 10</strong>, men där skillnaden mellan det största och minsta talet (variationsbredden) är exakt 8. Förklara hur du tänkte.',
+            answer: 'T.ex. 6, 8, 10, 12, 14 (eller 6, 9, 10, 11, 14)',
+            solution: 'Eftersom medianen är 10 ska det mittersta (3:e) talet vara 10. Totala summan måste vara 5 · 10 = 50. Om vi väljer 6 och 14 som minsta och största tal (14 − 6 = 8), har vi kvar 50 − 6 − 10 − 14 = 20 till de två återstående talen, t.ex. 8 och 12 (8 + 12 = 20).'
+          }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = 'matteportal_ak6_completed_v1';
+    let activeLevel = 'Alla';
+    let activeTopic = 'Alla områden';
+    let currentOpenSet = null;
+    let facitVisible = false;
+
+    function getCompletedIds() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveCompletedIds(ids) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
+      } catch (e) {
+        // Ignore storage errors in restricted browsing modes
+      }
+    }
+
+    function toggleCompleted(id) {
+      const completed = getCompletedIds();
+      const idx = completed.indexOf(id);
+      if (idx === -1) {
+        completed.push(id);
+      } else {
+        completed.splice(idx, 1);
+      }
+      saveCompletedIds(completed);
+      updateProgressUI();
+      renderCards();
+    }
+
+    function updateProgressUI() {
+      const completed = getCompletedIds();
+      const total = PRACTICE_SETS.length;
+      const done = completed.filter(id => PRACTICE_SETS.some(s => s.id === id)).length;
+      document.getElementById('progress-text').textContent = `${done} / ${total} klara`;
+      document.getElementById('progress-bar').style.width = `${Math.round((done / total) * 100)}%`;
+    }
+
+    function getLevelBadgeClass(level) {
+      if (level.includes('A')) return 'bg-violet-50 text-violet-700 border-violet-200';
+      if (level.includes('C')) return 'bg-sky-50 text-sky-700 border-sky-200';
+      return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+    }
+
+    function renderCards() {
+      const grid = document.getElementById('cards-grid');
+      const empty = document.getElementById('empty-state');
+      const completed = getCompletedIds();
+
+      const filtered = PRACTICE_SETS.filter(set => {
+        const matchLevel = activeLevel === 'Alla' || set.levels.includes(activeLevel);
+        const matchTopic = activeTopic === 'Alla områden' || set.topics.includes(activeTopic);
+        return matchLevel && matchTopic;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      grid.innerHTML = filtered.map(set => {
+        const isDone = completed.includes(set.id);
+        return `
+          <article class="bg-white border ${isDone ? 'border-teal-300 ring-1 ring-teal-100' : 'border-slate-200'} rounded-2xl p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
+            <div>
+              <!-- Top badges & time -->
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex flex-wrap gap-1.5">
+                  ${set.levels.map(lvl => `
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getLevelBadgeClass(lvl)}">${lvl}</span>
+                  `).join('')}
+                </div>
+                <span class="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  ${set.time}
+                </span>
+              </div>
+
+              <!-- Title & Description -->
+              <h2 class="text-xl font-bold text-slate-900 leading-snug">${set.title}</h2>
+              <p class="mt-2 text-sm text-slate-600 leading-relaxed">${set.description}</p>
+
+              <!-- Topic tags -->
+              <div class="mt-4 flex flex-wrap gap-1.5">
+                ${set.topics.map(topic => `
+                  <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-xs font-medium">${topic}</span>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Footer actions -->
+            <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none text-sm font-medium ${isDone ? 'text-teal-700' : 'text-slate-600 hover:text-slate-900'}">
+                <input
+                  type="checkbox"
+                  ${isDone ? 'checked' : ''}
+                  onchange="toggleCompleted('${set.id}')"
+                  class="w-4 h-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 cursor-pointer"
+                >
+                <span>Markera som klar</span>
+              </label>
+
+              <button
+                onclick="openExamModal('${set.id}')"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold transition-colors shadow-sm"
+              >
+                Öppna prov
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function openExamModal(setId) {
+      const set = PRACTICE_SETS.find(s => s.id === setId);
+      if (!set) return;
+
+      currentOpenSet = set;
+      facitVisible = false;
+      updateFacitButtonText();
+
+      document.getElementById('modal-toolbar-title').textContent = set.title;
+
+      const content = document.getElementById('modal-exam-content');
+      content.innerHTML = `
+        <div class="border-b-2 border-slate-900 pb-5 mb-6">
+          <div class="flex flex-wrap items-center gap-2 mb-2">
+            ${set.levels.map(lvl => `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${getLevelBadgeClass(lvl)}">${lvl}</span>`).join('')}
+            <span class="text-xs font-medium text-slate-500 ml-1">${set.time} • ${set.taskCount} uppgifter</span>
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">${set.title}</h2>
+          <p class="mt-2 text-sm text-slate-600">${set.description}</p>
+          <div class="mt-4 pt-3 border-t border-slate-200 flex flex-wrap gap-6 text-sm text-slate-700">
+            <span>Namn: __________________________</span>
+            <span>Datum: _______________</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border-l-4 border-teal-600 px-4 py-3 rounded-r-xl text-sm text-slate-700 mb-8">
+          <strong>Instruktioner:</strong> ${set.instructions}
+        </div>
+
+        <div class="space-y-6">
+          ${set.questions.map(q => `
+            <div class="print-break-inside-avoid border border-slate-200 rounded-2xl p-5 bg-white">
+              <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                <h3 class="text-base sm:text-lg font-bold text-slate-900">
+                  ${q.num}. ${q.title}
+                </h3>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-medium text-slate-400">${q.part}</span>
+                  <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-bold">(${q.level})</span>
+                </div>
+              </div>
+              <p class="text-sm sm:text-base text-slate-800 leading-relaxed">${q.text}</p>
+              <div class="work-box mt-4 border border-dashed border-slate-300 rounded-xl p-3 min-h-[76px] text-xs text-slate-400">
+                Uträkning / motivering:
+              </div>
+              <p class="mt-3 text-sm font-medium text-slate-700">Svar: ________________________________________________</p>
+
+              <!-- Collapsible Facit & Step-by-Step Solution -->
+              <div class="facit-block hidden mt-4 pt-4 border-t border-teal-100 bg-teal-50/60 -mx-5 -mb-5 px-5 pb-4 rounded-b-2xl">
+                <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-teal-800 mb-1">
+                  <span>Facit &amp; lösningsförslag (${q.level})</span>
+                </div>
+                <p class="text-sm font-bold text-slate-900 mb-1">Svar: ${q.answer}</p>
+                <p class="text-sm text-slate-700 leading-relaxed">${q.solution}</p>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      document.getElementById('exam-modal').classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function closeExamModal() {
+      document.getElementById('exam-modal').classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+      currentOpenSet = null;
+    }
+
+    function updateFacitButtonText() {
+      const btn = document.getElementById('toggle-facit-btn').querySelector('span');
+      btn.textContent = facitVisible ? 'Dölj facit & lösningsförslag' : 'Visa facit & lösningsförslag';
+    }
+
+    function toggleFacit() {
+      facitVisible = !facitVisible;
+      const blocks = document.querySelectorAll('#modal-exam-content .facit-block');
+      blocks.forEach(block => {
+        if (facitVisible) {
+          block.classList.remove('hidden');
+        } else {
+          block.classList.add('hidden');
+        }
+      });
+      updateFacitButtonText();
+    }
+
+    // Event Listeners
+    document.querySelectorAll('.level-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeLevel = btn.dataset.level;
+        document.querySelectorAll('.level-btn').forEach(b => {
+          b.className = b === btn
+            ? 'level-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-colors bg-slate-900 text-white'
+            : 'level-btn px-3.5 py-1.5 rounded-xl text-sm font-semibold transition-colors bg-slate-100 text-slate-700 hover:bg-slate-200';
+        });
+        renderCards();
+      });
+    });
+
+    document.querySelectorAll('.topic-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTopic = btn.dataset.topic;
+        document.querySelectorAll('.topic-btn').forEach(b => {
+          b.className = b === btn
+            ? 'topic-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-colors bg-teal-600 text-white'
+            : 'topic-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-colors bg-slate-100 text-slate-700 hover:bg-slate-200';
+        });
+        renderCards();
+      });
+    });
+
+    document.getElementById('reset-filters-btn').addEventListener('click', () => {
+      activeLevel = 'Alla';
+      activeTopic = 'Alla områden';
+      document.querySelector('.level-btn[data-level="Alla"]').click();
+      document.querySelector('.topic-btn[data-topic="Alla områden"]').click();
+    });
+
+    document.getElementById('close-modal-btn').addEventListener('click', closeExamModal);
+    document.getElementById('toggle-facit-btn').addEventListener('click', toggleFacit);
+    document.getElementById('print-exam-btn').addEventListener('click', () => window.print());
+
+    // Close modal on Escape key or backdrop click
+    document.getElementById('exam-modal').addEventListener('click', e => {
+      if (e.target.id === 'exam-modal') closeExamModal();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && currentOpenSet) closeExamModal();
+    });
+
+    // Initial render
+    updateProgressUI();
+    renderCards();
+  </script>
+</body>
+</html>
